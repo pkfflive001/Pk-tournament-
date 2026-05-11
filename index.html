@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PK GAME BATTLE</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI;
+}
+
+body{
+background:#0b0b0b;
+color:white;
+}
+
+.header{
+background:#111;
+padding:15px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+position:sticky;
+top:0;
+z-index:100;
+}
+
+.logo{
+font-size:22px;
+font-weight:bold;
+color:#ffcc00;
+}
+
+.container{
+padding:15px;
+}
+
+.card{
+background:#1a1a1a;
+padding:15px;
+border-radius:15px;
+margin-top:15px;
+}
+
+.btn{
+width:100%;
+padding:13px;
+border:none;
+border-radius:10px;
+font-weight:bold;
+cursor:pointer;
+margin-top:10px;
+font-size:15px;
+}
+
+.green{
+background:#00cc44;
+color:white;
+}
+
+.red{
+background:#ff3333;
+color:white;
+}
+
+.gray{
+background:#333;
+color:white;
+}
+
+input{
+width:100%;
+padding:12px;
+margin-top:10px;
+background:#222;
+border:1px solid #444;
+border-radius:10px;
+color:white;
+}
+
+.modal{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.9);
+justify-content:center;
+align-items:center;
+padding:10px;
+z-index:1000;
+}
+
+.modal-box{
+background:#1a1a1a;
+padding:20px;
+border-radius:15px;
+width:100%;
+max-width:420px;
+max-height:90vh;
+overflow:auto;
+}
+
+.player{
+background:#222;
+padding:12px;
+border-radius:10px;
+margin-top:10px;
+}
+
+.approved{
+color:#00ff88;
+font-weight:bold;
+}
+
+.pending{
+color:orange;
+font-weight:bold;
+}
+
+.rejected{
+color:red;
+font-weight:bold;
+}
+
+.roomBox{
+display:none;
+background:#111;
+padding:15px;
+border-radius:15px;
+margin-top:15px;
+border:2px solid #00cc44;
+}
+
+.small{
+font-size:14px;
+opacity:.8;
+margin-top:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<div class="logo">🇵🇰 PK GAME BATTLE</div>
+
+<div onclick="openAdmin()" 
+style="font-size:22px;cursor:pointer;">
+👑
+</div>
+</div>
+
+<div class="container">
+
+<div class="card">
+
+<h2 id="title">
+4 VS 4 TOURNAMENT
+</h2>
+
+<p id="time" class="small">
+Today 8:00 PM
+</p>
+
+<button class="btn green" onclick="joinNow()">
+JOIN TOURNAMENT
+</button>
+
+</div>
+
+<div class="roomBox" id="roomBox">
+
+<h2 style="color:#00ff88;">
+ROOM DETAILS
+</h2>
+
+<p id="roomid"></p>
+
+<p id="roompass"></p>
+
+</div>
+
+</div>
+
+<!-- JOIN MODAL -->
+
+<div class="modal" id="joinModal">
+
+<div class="modal-box">
+
+<h2>Join Tournament</h2>
+
+<input 
+type="text" 
+id="playerName"
+placeholder="Free Fire Name">
+
+<input 
+type="text"
+id="senderName"
+placeholder="JazzCash Sender Name">
+
+<p class="small">
+Send ₹20 on JazzCash:
+<b>03245150474</b>
+</p>
+
+<button 
+class="btn green"
+onclick="submitJoin()">
+SUBMIT PAYMENT
+</button>
+
+<button 
+class="btn gray"
+onclick="closeModal('joinModal')">
+CLOSE
+</button>
+
+</div>
+
+</div>
+
+<!-- ADMIN MODAL -->
+
+<div class="modal" id="adminModal">
+
+<div class="modal-box">
+
+<div id="loginBox">
+
+<h2>Admin Login</h2>
+
+<input 
+type="password"
+id="adminPass"
+placeholder="Enter Password">
+
+<button 
+class="btn green"
+onclick="adminLogin()">
+LOGIN
+</button>
+
+</div>
+
+<div id="adminPanel" style="display:none;">
+
+<h2>👑 ADMIN PANEL</h2>
+
+<h3 style="margin-top:15px;">
+Tournament Settings
+</h3>
+
+<input 
+type="text"
+id="newTitle"
+placeholder="Tournament Name">
+
+<input 
+type="text"
+id="newTime"
+placeholder="Tournament Time">
+
+<button 
+class="btn green"
+onclick="saveTournament()">
+SAVE TOURNAMENT
+</button>
+
+<h3 style="margin-top:20px;">
+Room Settings
+</h3>
+
+<input 
+type="text"
+id="roomIDInput"
+placeholder="Room ID">
+
+<input 
+type="text"
+id="roomPassInput"
+placeholder="Room Password">
+
+<button 
+class="btn green"
+onclick="saveRoom()">
+SAVE ROOM
+</button>
+
+<h3 style="margin-top:20px;">
+Player Payments
+</h3>
+
+<div id="players"></div>
+
+</div>
+
+<button 
+class="btn red"
+onclick="closeModal('adminModal')">
+CLOSE
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+let players =
+JSON.parse(localStorage.getItem("players")) || [];
+
+let tournament =
+JSON.parse(localStorage.getItem("tournament")) || {
+title:"4 VS 4 TOURNAMENT",
+time:"Today 8:00 PM"
+};
+
+let room =
+JSON.parse(localStorage.getItem("room")) || {
+id:"",
+pass:""
+};
+
+document.getElementById("title").innerText =
+tournament.title;
+
+document.getElementById("time").innerText =
+tournament.time;
+
+showRoom();
+
+function joinNow(){
+
+document.getElementById("joinModal")
+.style.display="flex";
+
+}
+
+function closeModal(id){
+
+document.getElementById(id)
+.style.display="none";
+
+}
+
+function submitJoin(){
+
+let name =
+document.getElementById("playerName")
+.value.trim();
+
+let sender =
+document.getElementById("senderName")
+.value.trim();
+
+if(!name || !sender){
+
+alert("Fill all fields");
+
+return;
+
+}
+
+players.push({
+
+name:name,
+
+sender:sender,
+
+status:"Pending"
+
+});
+
+localStorage.setItem(
+"players",
+JSON.stringify(players)
+);
+
+alert(
+"Payment Submitted Successfully"
+);
+
+closeModal("joinModal");
+
+document.getElementById("playerName").value="";
+document.getElementById("senderName").value="";
+
+}
+
+function openAdmin(){
+
+document.getElementById("adminModal")
+.style.display="flex";
+
+}
+
+function adminLogin(){
+
+let pass =
+document.getElementById("adminPass")
+.value;
+
+if(pass==="admin123"){
+
+document.getElementById("loginBox")
+.style.display="none";
+
+document.getElementById("adminPanel")
+.style.display="block";
+
+renderPlayers();
+
+}else{
+
+alert("Wrong Password");
+
+}
+
+}
+
+function renderPlayers(){
+
+let box =
+document.getElementById("players");
+
+box.innerHTML="";
+
+if(players.length===0){
+
+box.innerHTML=
+"<p>No Players Yet</p>";
+
+return;
+
+}
+
+players.forEach((p,index)=>{
+
+box.innerHTML += `
+
+<div class="player">
+
+<h3>${p.name}</h3>
+
+<p>
+Sender:
+<b>${p.sender}</b>
+</p>
+
+<p class="${
+p.status==="Approved"
+?
+"approved"
+:
+p.status==="Rejected"
+?
+"rejected"
+:
+"pending"
+}">
+${p.status}
+</p>
+
+${
+p.status==="Pending"
+?
+`
+
+<button 
+class="btn green"
+onclick="approve(${index})">
+APPROVE
+</button>
+
+<button 
+class="btn red"
+onclick="rejectPlayer(${index})">
+REJECT
+</button>
+
+`
+:
+""
+}
+
+</div>
+
+`;
+
+});
+
+}
+
+function approve(index){
+
+players[index].status="Approved";
+
+localStorage.setItem(
+"players",
+JSON.stringify(players)
+);
+
+renderPlayers();
+
+alert(
+players[index].name +
+" Approved Successfully"
+);
+
+showRoom();
+
+}
+
+function rejectPlayer(index){
+
+players[index].status="Rejected";
+
+localStorage.setItem(
+"players",
+JSON.stringify(players)
+);
+
+renderPlayers();
+
+alert(
+players[index].name +
+" Rejected"
+);
+
+}
+
+function saveTournament(){
+
+tournament.title =
+document.getElementById("newTitle")
+.value;
+
+tournament.time =
+document.getElementById("newTime")
+.value;
+
+localStorage.setItem(
+"tournament",
+JSON.stringify(tournament)
+);
+
+document.getElementById("title")
+.innerText=tournament.title;
+
+document.getElementById("time")
+.innerText=tournament.time;
+
+alert("Tournament Updated");
+
+}
+
+function saveRoom(){
+
+room.id =
+document.getElementById("roomIDInput")
+.value;
+
+room.pass =
+document.getElementById("roomPassInput")
+.value;
+
+localStorage.setItem(
+"room",
+JSON.stringify(room)
+);
+
+showRoom();
+
+alert("Room Saved");
+
+}
+
+function showRoom(){
+
+if(room.id){
+
+document.getElementById("roomBox")
+.style.display="block";
+
+document.getElementById("roomid")
+.innerHTML=
+"<b>ROOM ID:</b> " + room.id;
+
+document.getElementById("roompass")
+.innerHTML=
+"<b>PASSWORD:</b> " + room.pass;
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
